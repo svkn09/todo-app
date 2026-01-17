@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    header {
+      background: #667eea;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .input-section {
+      padding: 20px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 10px;
+    }
+
+    #todo-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.2s;
+    }
+
+    #todo-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    #add-btn {
+      padding: 12px 24px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #add-btn:hover {
+      background: #5a6fd6;
+    }
+
+    .todo-list {
+      list-style: none;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.2s;
+    }
+
+    .todo-item:hover {
+      background: #f9f9f9;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .todo-checkbox {
+      width: 22px;
+      height: 22px;
+      margin-right: 14px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 16px;
+      color: #333;
+    }
+
+    .delete-btn {
+      padding: 6px 12px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.2s, background 0.2s;
+    }
+
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      background: #ee5a5a;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+      font-size: 16px;
+    }
+
+    footer {
+      padding: 16px 20px;
+      background: #f9f9f9;
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Todo App</h1>
+    </header>
+
+    <div class="input-section">
+      <div class="input-wrapper">
+        <input type="text" id="todo-input" placeholder="新しいタスクを入力...">
+        <button id="add-btn">追加</button>
+      </div>
+    </div>
+
+    <ul class="todo-list" id="todo-list">
+    </ul>
+
+    <footer>
+      <span id="todo-count">0</span> 件のタスク
+    </footer>
+  </div>
+
+  <script>
+    // ローカルストレージからTodoを読み込む
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+    const todoInput = document.getElementById('todo-input');
+    const addBtn = document.getElementById('add-btn');
+    const todoList = document.getElementById('todo-list');
+    const todoCount = document.getElementById('todo-count');
+
+    // Todoを保存
+    function saveTodos() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    // Todoリストを描画
+    function renderTodos() {
+      todoList.innerHTML = '';
+
+      if (todos.length === 0) {
+        todoList.innerHTML = '<li class="empty-message">タスクがありません</li>';
+      } else {
+        todos.forEach((todo, index) => {
+          const li = document.createElement('li');
+          li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+          li.innerHTML = `
+            <input type="checkbox" class="todo-checkbox" ${todo.completed ? 'checked' : ''} data-index="${index}">
+            <span class="todo-text">${escapeHtml(todo.text)}</span>
+            <button class="delete-btn" data-index="${index}">削除</button>
+          `;
+          todoList.appendChild(li);
+        });
+      }
+
+      todoCount.textContent = todos.filter(t => !t.completed).length;
+    }
+
+    // HTMLエスケープ
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Todoを追加
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (text) {
+        todos.push({ text, completed: false });
+        saveTodos();
+        renderTodos();
+        todoInput.value = '';
+        todoInput.focus();
+      }
+    }
+
+    // イベントリスナー
+    addBtn.addEventListener('click', addTodo);
+
+    todoInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        addTodo();
+      }
+    });
+
+    todoList.addEventListener('click', (e) => {
+      const index = parseInt(e.target.dataset.index);
+
+      if (e.target.classList.contains('todo-checkbox')) {
+        todos[index].completed = e.target.checked;
+        saveTodos();
+        renderTodos();
+      }
+
+      if (e.target.classList.contains('delete-btn')) {
+        todos.splice(index, 1);
+        saveTodos();
+        renderTodos();
+      }
+    });
+
+    // 初期描画
+    renderTodos();
+  </script>
+</body>
+</html>
